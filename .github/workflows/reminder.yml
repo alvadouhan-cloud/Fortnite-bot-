@@ -1,0 +1,30 @@
+name: Daily DM reminder
+
+on:
+  schedule:
+    # Mon–Fri. Cron is UTC: 11:00 UTC = 13:00 summer time, 12:00 UTC = 13:00 winter time.
+    # The script only sends on the run that matches REMINDER_HOUR in REMINDER_TZ.
+    - cron: "0 11,12 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Send now, regardless of time"
+        type: boolean
+        default: true
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send reminder
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_USER_ID: ${{ secrets.SLACK_USER_ID }}
+          REMINDER_TZ: ${{ vars.REMINDER_TZ || 'Europe/Stockholm' }}
+          REMINDER_HOUR: ${{ vars.REMINDER_HOUR || '13' }}
+          FORCE_SEND: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
+        run: python reminder.py
